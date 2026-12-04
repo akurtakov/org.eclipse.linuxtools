@@ -1,5 +1,5 @@
 /*******************************************************************************
- * Copyright (c) 2010, 2018 IBM Corporation and others.
+ * Copyright (c) 2010, 2026 IBM Corporation and others.
  *
  * This program and the accompanying materials are made
  * available under the terms of the Eclipse Public License 2.0
@@ -128,42 +128,28 @@ public abstract class AbstractChartWithAxisBuilder extends AbstractChartBuilder 
      */
     protected void applyTitleBoundsListener() {
         ITitle title = chart.getTitle();
-        // Underlying SWT Chart implementation changes from the title being a Control to just
-        // a PaintListener.  In the Control class case, we can move it's location to
-        // center over a PieChart, but in the latter case, we need to alter the title
-        // with blanks in the PaintListener and have the title paint after it
-        // once the title has been altered.
-        if (title instanceof Control) {
-			titleBoundsPaintListener = _ -> {
-			    Rectangle bounds = chart.getPlotArea().getBounds();
-			    Control title1 = (Control) chart.getTitle();
-			    Rectangle titleBounds = title1.getBounds();
-			    title1.setLocation(new Point(bounds.x + (bounds.width - titleBounds.width) / 2, title1.getLocation().y));
-			};
-            chart.addPaintListener(titleBoundsPaintListener);
-        } else {
-            // move title paint listener to end
-            chart.removePaintListener((PaintListener)title);
-            titleBoundsPaintListener = e -> {
-			    ITitle title1 = chart.getTitle();
-			    Font font = title1.getFont();
-			    Font oldFont = e.gc.getFont();
-			    e.gc.setFont(font);
-			    Control legend = (Control)chart.getLegend();
-			    Rectangle legendBounds = legend.getBounds();
-			    int adjustment = legendBounds.width - 15;
-			    Point blankSize = e.gc.textExtent(" "); //$NON-NLS-1$
-			    int numBlanks = ((adjustment / blankSize.x) >> 1) << 1;
-			    String text = title1.getText().trim();
-			    for (int i = 0; i < numBlanks; ++i) {
-			        text += " "; //$NON-NLS-1$
-			    }
-			    e.gc.setFont(oldFont);
-			    title1.setText(text);
-			};
-            chart.addPaintListener(titleBoundsPaintListener);
-            chart.addPaintListener((PaintListener)title);
-        }
+        // The title is a PaintListener, so center it by padding it with blanks in a
+        // listener that paints before it.
+        chart.removePaintListener((PaintListener)title);
+        titleBoundsPaintListener = e -> {
+            ITitle title1 = chart.getTitle();
+            Font font = title1.getFont();
+            Font oldFont = e.gc.getFont();
+            e.gc.setFont(font);
+            Control legend = (Control)chart.getLegend();
+            Rectangle legendBounds = legend.getBounds();
+            int adjustment = legendBounds.width - 15;
+            Point blankSize = e.gc.textExtent(" "); //$NON-NLS-1$
+            int numBlanks = ((adjustment / blankSize.x) >> 1) << 1;
+            String text = title1.getText().trim();
+            for (int i = 0; i < numBlanks; ++i) {
+                text += " "; //$NON-NLS-1$
+            }
+            e.gc.setFont(oldFont);
+            title1.setText(text);
+        };
+        chart.addPaintListener(titleBoundsPaintListener);
+        chart.addPaintListener((PaintListener)title);
     }
 
     /**
